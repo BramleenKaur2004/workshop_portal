@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Profile{% endblock %}
+
+{% block content %}
+<div class="profile-page-container">
+    <div class="profile-card">
+        <div class="form-header">
+            <h1 class="form-title">Edit Scholar Profile</h1>
+            <p class="form-subtitle">Update your personal details, academic role, and profile image.</p>
+        </div>
+
+        {% if u_form.errors or p_form.errors %}
+            <div class="form-errors-box" role="alert">
+                <h4 class="form-errors-title">Please correct the following errors:</h4>
+                <ul>
+                    {% for error in u_form.non_field_errors %}
+                        <li class="error-item">{{ error }}</li>
+                    {% endfor %}
+                    {% for error in p_form.non_field_errors %}
+                        <li class="error-item">{{ error }}</li>
+                    {% endfor %}
+                    {% for field in u_form %}
+                        {% for error in field.errors %}
+                            <li class="error-item">{{ field.label }}: {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                    {% for field in p_form %}
+                        {% for error in field.errors %}
+                            <li class="error-item">{{ field.label }}: {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" novalidate class="validated-form">
+            {% csrf_token %}
+
+            <div class="profile-edit-avatar-section">
+                <div class="current-avatar">
+                    <img src="{{ profile.avatar_url }}" alt="Current profile picture" class="profile-avatar-large">
+                </div>
+                <div class="avatar-upload-fields">
+                    <label for="id_profile_image" class="form-label">Replace Profile Picture</label>
+                    {{ p_form.profile_image }}
+                    <small class="form-help-text">{{ p_form.profile_image.help_text }}</small>
+                    <div class="client-error-hint" id="error_profile_image" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <fieldset class="form-fieldset">
+                <legend class="fieldset-legend">Account Information</legend>
+                
+                <div class="form-row">
+                    <div class="form-group col-half">
+                        <label for="id_first_name" class="form-label">First Name</label>
+                        {{ u_form.first_name }}
+                    </div>
+                    <div class="form-group col-half">
+                        <label for="id_last_name" class="form-label">Last Name</label>
+                        {{ u_form.last_name }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_email" class="form-label">Email Address <span class="required-asterisk" aria-hidden="true">*</span></label>
+                    {{ u_form.email }}
+                    <div class="client-error-hint" id="error_email" aria-live="polite"></div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-fieldset">
+                <legend class="fieldset-legend">Departmental Profile</legend>
+
+                <div class="form-group">
+                    <label for="id_department_role" class="form-label">Academic Role</label>
+                    {{ p_form.department_role }}
+                    <small class="form-help-text">{{ p_form.department_role.help_text }}</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_bio" class="form-label">Bio / Research Interests</label>
+                    {{ p_form.bio }}
+                    <small class="form-help-text">{{ p_form.bio.help_text }}</small>
+                </div>
+            </fieldset>
+
+            <div class="form-actions-bar">
+                <button type="submit" class="btn primary-btn">Save Changes</button>
+                <a href="{% url 'accounts:profile' %}" class="btn outline-btn">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

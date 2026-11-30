@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="profile-page-container">
+    <div class="profile-card">
+        <div class="profile-header">
+            <div class="profile-avatar-wrap">
+                <img src="{{ profile.avatar_url }}" alt="{{ profile.user.username }}'s Avatar" class="profile-avatar-large">
+            </div>
+            <div class="profile-identity">
+                <h1 class="profile-name">
+                    {% if profile.user.first_name or profile.user.last_name %}
+                        {{ profile.user.first_name }} {{ profile.user.last_name }}
+                    {% else %}
+                        {{ profile.user.username }}
+                    {% endif %}
+                </h1>
+                <p class="profile-username">@{{ profile.user.username }}</p>
+                <span class="badge role-badge">{{ profile.department_role }}</span>
+            </div>
+            <div class="profile-actions">
+                <a href="{% url 'accounts:profile_edit' %}" class="btn outline-btn">&#9998; Edit Profile &amp; Photo</a>
+            </div>
+        </div>
+
+        <div class="profile-body">
+            <div class="profile-section">
+                <h3 class="section-title">Academic &amp; Contact Details</h3>
+                <dl class="details-list">
+                    <dt>Email</dt>
+                    <dd>{{ profile.user.email }}</dd>
+                    <dt>Member Since</dt>
+                    <dd>{{ profile.user.date_joined|date:"F j, Y" }}</dd>
+                    <dt>Research / Bio</dt>
+                    <dd>{{ profile.bio|default:"No bio provided yet."|linebreaks }}</dd>
+                </dl>
+            </div>
+
+            <div class="profile-section">
+                <div class="section-header-flex">
+                    <h3 class="section-title">My Proposed &amp; Coordinated Workshops</h3>
+                    <a href="{% url 'workshops:workshop_create' %}" class="btn primary-btn btn-sm">+ Propose Workshop</a>
+                </div>
+
+                {% if user_workshops %}
+                    <div class="workshops-compact-list">
+                        {% for workshop in user_workshops %}
+                            <div class="compact-workshop-item">
+                                <div class="item-main">
+                                    <h4 class="item-title">
+                                        <a href="{% url 'workshops:workshop_detail' workshop.pk %}">{{ workshop.title }}</a>
+                                    </h4>
+                                    <span class="item-meta">
+                                        {{ workshop.session_date|date:"M d, Y" }} &bull; {{ workshop.venue }}
+                                    </span>
+                                </div>
+                                <div class="item-status">
+                                    <span class="badge badge-status-{{ workshop.status }}">{{ workshop.get_status_display }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p>You haven't submitted any workshop proposals yet.</p>
+                        <a href="{% url 'workshops:workshop_create' %}" class="btn primary-btn btn-sm">Create Your First Proposal</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

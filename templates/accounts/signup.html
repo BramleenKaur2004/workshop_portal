@@ -13,7 +13,7 @@
 
         {% include 'partials/_form_errors.html' %}
 
-        <form method="post" action="{% url 'accounts:signup' %}" novalidate class="validated-form">
+        <form method="post" action="{% url 'accounts:signup' %}" enctype="multipart/form-data" novalidate class="validated-form">
             {% csrf_token %}
 
             <div class="form-group">
@@ -28,6 +28,13 @@
                 {{ form.email }}
                 <small class="form-help-text">{{ form.email.help_text }}</small>
                 <div class="client-error-hint" id="error_email" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="id_profile_image" class="form-label">Profile Photo (Optional)</label>
+                {{ form.profile_image }}
+                <small class="form-help-text">{{ form.profile_image.help_text }}</small>
+                <div class="client-error-hint" id="error_profile_image" aria-live="polite"></div>
             </div>
 
             <div class="form-group">
