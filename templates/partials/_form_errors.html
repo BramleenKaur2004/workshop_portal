@@ -1,0 +1,26 @@
+{% if form.errors %}
+    <div class="form-errors-box" role="alert" aria-live="assertive">
+        <h4 class="form-errors-title">Please correct the following errors:</h4>
+        
+        {% if form.non_field_errors %}
+            <ul class="non-field-errors">
+                {% for error in form.non_field_errors %}
+                    <li class="error-item">{{ error }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% for field in form %}
+            {% if field.errors %}
+                <div class="field-error-group">
+                    <strong class="field-error-label">{{ field.label }}:</strong>
+                    <ul class="field-errors-list">
+                        {% for error in field.errors %}
+                            <li class="error-item">{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endif %}

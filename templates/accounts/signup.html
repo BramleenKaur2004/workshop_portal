@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign Up{% endblock %}
+
+{% block content %}
+<div class="auth-page-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <span class="auth-icon" aria-hidden="true">&#128100;</span>
+            <h1 class="auth-title">Create Scholar Account</h1>
+            <p class="auth-subtitle">Join the Postgraduate Computer Science Workshop &amp; Speaker Portal.</p>
+        </div>
+
+        {% include 'partials/_form_errors.html' %}
+
+        <form method="post" action="{% url 'accounts:signup' %}" novalidate class="validated-form">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="id_username" class="form-label">Username <span class="required-asterisk" aria-hidden="true">*</span></label>
+                {{ form.username }}
+                <small class="form-help-text">{{ form.username.help_text }}</small>
+                <div class="client-error-hint" id="error_username" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="id_email" class="form-label">Email Address <span class="required-asterisk" aria-hidden="true">*</span></label>
+                {{ form.email }}
+                <small class="form-help-text">{{ form.email.help_text }}</small>
+                <div class="client-error-hint" id="error_email" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="id_password1" class="form-label">Password <span class="required-asterisk" aria-hidden="true">*</span></label>
+                {{ form.password1 }}
+                <small class="form-help-text">{{ form.password1.help_text }}</small>
+                <div class="client-error-hint" id="error_password1" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="id_password2" class="form-label">Confirm Password <span class="required-asterisk" aria-hidden="true">*</span></label>
+                {{ form.password2 }}
+                <small class="form-help-text">Enter the same password again for verification.</small>
+                <div class="client-error-hint" id="error_password2" aria-live="polite"></div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn primary-btn btn-block">Complete Registration</button>
+            </div>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already registered? <a href="{% url 'accounts:login' %}" class="accent-link">Log in here</a>.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

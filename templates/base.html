@@ -1,0 +1,88 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Departmental Workshop & Speaker Portal - Postgraduate Department of Computer Science">
+    <title>{% block title %}Departmental Workshop Portal{% endblock %} | CS Dept</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="header-container">
+            <div class="brand">
+                <a href="{% url 'workshops:workshop_list' %}" class="brand-link">
+                    <span class="brand-badge">CS</span>
+                    <span class="brand-title">Workshop Portal</span>
+                </a>
+                <span class="dept-subtitle">Postgraduate Computer Science</span>
+            </div>
+
+            <nav class="main-nav" aria-label="Main Navigation">
+                <ul class="nav-list">
+                    <li>
+                        <a href="{% url 'workshops:workshop_list' %}" class="nav-link">Workshops</a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        <li>
+                            <a href="{% url 'workshops:workshop_create' %}" class="nav-link nav-btn primary-btn">+ New Proposal</a>
+                        </li>
+                        <li class="user-menu-item">
+                            <a href="{% url 'accounts:profile' %}" class="nav-link profile-link" title="View Profile">
+                                {% if user.profile and user.profile.profile_image %}
+                                    <img src="{{ user.profile.profile_image.url }}" alt="{{ user.username }}'s avatar" class="nav-avatar">
+                                {% else %}
+                                    <img src="{% static 'img/default-avatar.png' %}" alt="Default avatar" class="nav-avatar">
+                                {% endif %}
+                                <span class="nav-username">{{ user.username }}</span>
+                            </a>
+                        </li>
+                        <li>
+                            <form action="{% url 'accounts:logout' %}" method="post" class="logout-form">
+                                {% csrf_token %}
+                                <button type="submit" class="nav-link logout-btn">Log Out</button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li>
+                            <a href="{% url 'accounts:login' %}" class="nav-link">Log In</a>
+                        </li>
+                        <li>
+                            <a href="{% url 'accounts:signup' %}" class="nav-link nav-btn accent-btn">Sign Up</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    {% if messages %}
+        <div class="messages-container" role="region" aria-label="Notifications">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
+                    <span class="alert-text">{{ message }}</span>
+                    <button type="button" class="alert-close" aria-label="Close notification" onclick="this.parentElement.remove();">&times;</button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main id="main-content" class="main-content">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-container">
+            <p>&copy; 2026 Department of Computer Science. Postgraduate Workshop &amp; Speaker Portal.</p>
+            <p class="footer-meta">Empowering postgraduate research, seminars, and academic colloquia.</p>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/validation.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
