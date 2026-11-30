@@ -13,11 +13,25 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Security settings from environment
 SECRET_KEY = config('SECRET_KEY', default='django-insecure-dev-key-workshop-portal-2026')
 DEBUG = config('DEBUG', default=True, cast=bool)
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,[::1]', cast=Csv())
+
+# Host configuration (automatically includes Render domains and hostnames)
+render_host = config('RENDER_EXTERNAL_HOSTNAME', default=None)
+default_hosts = 'localhost,127.0.0.1,[::1],.onrender.com'
+allowed_hosts_config = config('ALLOWED_HOSTS', default=default_hosts, cast=Csv())
+ALLOWED_HOSTS = list(allowed_hosts_config)
+if render_host and render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_host)
+if '.onrender.com' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('.onrender.com')
 
 # CSRF Trusted Origins (essential for production e.g., Render domains)
-csrf_trusted = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
+default_csrf = 'http://localhost:8000,http://127.0.0.1:8000,https://*.onrender.com'
+csrf_trusted = config('CSRF_TRUSTED_ORIGINS', default=default_csrf, cast=Csv())
 CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in csrf_trusted if origin.strip()]
+if render_host:
+    render_origin = f"https://{render_host}"
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 # Application definition
 INSTALLED_APPS = [

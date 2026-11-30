@@ -16,8 +16,13 @@ class Command(BaseCommand):
                 'first_name': 'Alan',
                 'last_name': 'Turing',
                 'is_staff': True,
+                'is_superuser': True,
             }
         )
+        if not user.is_superuser:
+            user.is_superuser = True
+            user.is_staff = True
+            user.save()
         if created:
             user.set_password('PortalPass2026!')
             user.save()
