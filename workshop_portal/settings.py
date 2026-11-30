@@ -1,6 +1,6 @@
 """
 Django settings for workshop_portal project.
-Configured for local development (SQLite) and production (PostgreSQL, WhiteNoise).
+Configured for local development (SQLite) and production (PostgreSQL, WhiteNoise, Render).
 """
 
 from pathlib import Path
@@ -15,7 +15,7 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-dev-key-workshop-port
 DEBUG = config('DEBUG', default=True, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,[::1]', cast=Csv())
 
-# CSRF Trusted Origins
+# CSRF Trusted Origins (essential for production e.g., Render domains)
 csrf_trusted = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
 CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in csrf_trusted if origin.strip()]
 
@@ -65,7 +65,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'workshop_portal.wsgi.application'
 
 # Database configuration
-# Uses SQLite locally by default, or DATABASE_URL if provided (e.g. PostgreSQL on Render)
+# Uses SQLite locally by default, or DATABASE_URL if provided (PostgreSQL in production)
 DATABASE_URL = config('DATABASE_URL', default=None)
 if DATABASE_URL:
     DATABASES = {
@@ -110,7 +110,7 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# WhiteNoise storage for compressed and cached static files in production
+# WhiteNoise storage for compressed and cached static files
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
@@ -127,6 +127,29 @@ STORAGES = {
 # Media files (User uploaded profile photos)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Optional Cloudinary Storage support for persistent media in production
+USE_CLOUDINARY = config('USE_CLOUDINARY', default=False, cast=bool)
+CLOUDINARY_URL = config('CLOUDINARY_URL', default=None)
+
+if USE_CLOUDINARY or CLOUDINARY_URL:
+    try:
+        import cloudinary
+        import cloudinary_storage
+        INSTALLED_APPS.insert(0, 'cloudinary_storage')
+        INSTALLED_APPS.insert(1, 'cloudinary')
+        STORAGES["default"] = {
+            "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+        }
+    except ImportError:
+        pass
+
+# Production security headers when running with DEBUG=False
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=False, cast=bool)
+    SESSION_COOKIE_SECURE = config('SESSION_COOKIE_SECURE', default=False, cast=bool)
+    CSRF_COOKIE_SECURE = config('CSRF_COOKIE_SECURE', default=False, cast=bool)
 
 # Authentication URLs
 LOGIN_URL = 'accounts:login'
