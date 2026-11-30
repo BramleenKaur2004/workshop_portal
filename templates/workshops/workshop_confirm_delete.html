@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Confirm Workshop Deletion{% endblock %}
+
+{% block content %}
+<div class="delete-confirmation-container">
+    <div class="delete-confirmation-card">
+        <div class="delete-warning-header">
+            <span class="delete-icon" aria-hidden="true">&#9888;</span>
+            <h1 class="delete-title">Cancel / Delete Workshop</h1>
+            <p class="delete-subtitle">Are you sure you want to permanently remove this departmental workshop record?</p>
+        </div>
+
+        <div class="delete-item-summary">
+            <h3>{{ workshop.title }}</h3>
+            <ul class="summary-details">
+                <li><strong>Speaker:</strong> {{ workshop.speaker_name }} (&lt;{{ workshop.speaker_email }}&gt;)</li>
+                <li><strong>Date &amp; Time:</strong> {{ workshop.session_date|date:"F j, Y" }} at {{ workshop.start_time|time:"H:i" }} &ndash; {{ workshop.end_time|time:"H:i" }}</li>
+                <li><strong>Venue:</strong> {{ workshop.venue }}</li>
+                <li><strong>Seats:</strong> {{ workshop.seat_limit }}</li>
+            </ul>
+        </div>
+
+        <div class="delete-alert">
+            <p><strong>Notice:</strong> This action cannot be reversed. Any student seat reservations and attendance logs associated with this session will also be removed.</p>
+        </div>
+
+        <form method="post" class="delete-form">
+            {% csrf_token %}
+            <div class="delete-actions-bar">
+                <button type="submit" class="btn delete-btn">Yes, Permanently Delete</button>
+                <a href="{% url 'workshops:workshop_detail' workshop.pk %}" class="btn outline-btn">No, Keep Workshop</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

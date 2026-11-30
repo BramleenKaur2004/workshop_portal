@@ -1,5 +1,6 @@
 from datetime import date, time, timedelta
 from django.test import TestCase
+from django.urls import reverse
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db.utils import IntegrityError
@@ -196,3 +197,155 @@ class WorkshopModelValidationTests(TestCase):
         self.assertEqual(w_today.timing_badge['label'], 'Today')
         self.assertEqual(w_today.status_badge['label'], 'Pending Review')
         self.assertEqual(w_today.seats_badge['label'], 'Seats Left: 20')
+
+
+class WorkshopCRUDViewTests(TestCase):
+    """
+    Test suite for Workshop CRUD views, permissions (owner vs non-owner vs staff),
+    and automatic assignment of created_by.
+    """
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username='owner_user',
+            email='owner@cs.department.edu',
+            password='OwnerPassword123!'
+        )
+        self.other_user = User.objects.create_user(
+            username='other_user',
+            email='other@cs.department.edu',
+            password='OtherPassword123!'
+        )
+        self.staff_user = User.objects.create_user(
+            username='staff_user',
+            email='staff@cs.department.edu',
+            password='StaffPassword123!',
+            is_staff=True
+        )
+        self.future_date = timezone.localdate() + timedelta(days=10)
+        self.workshop = Workshop.objects.create(
+            title="Distributed Consensus in Practice",
+            speaker_name="Dr. Leslie Lamport",
+            speaker_email="lamport@systems.org",
+            session_date=self.future_date,
+            start_time=time(14, 0),
+            end_time=time(16, 0),
+            venue="Seminar Room 303",
+            seat_limit=50,
+            description="TLA+ and Paxos in real production systems.",
+            created_by=self.owner,
+            status=Workshop.STATUS_APPROVED
+        )
+
+    def test_workshop_list_view_status_and_dashboard_metrics(self):
+        response = self.client.get(reverse('workshops:workshop_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Distributed Consensus in Practice")
+        self.assertIn('total_workshops_count', response.context)
+        self.assertIn('upcoming_workshops_count', response.context)
+        self.assertIn('total_seats_capacity', response.context)
+        self.assertEqual(response.context['total_workshops_count'], 1)
+        self.assertEqual(response.context['upcoming_workshops_count'], 1)
+        self.assertEqual(response.context['total_seats_capacity'], 50)
+
+    def test_workshop_detail_view(self):
+        response = self.client.get(reverse('workshops:workshop_detail', kwargs={'pk': self.workshop.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Distributed Consensus in Practice")
+        self.assertContains(response, "Dr. Leslie Lamport")
+        self.assertContains(response, "Seminar Room 303")
+
+    def test_workshop_create_anonymous_redirects_to_login(self):
+        response = self.client.get(reverse('workshops:workshop_create'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response.url)
+
+    def test_workshop_create_authenticated_sets_created_by(self):
+        self.client.login(username='other_user', password='OtherPassword123!')
+        new_date = timezone.localdate() + timedelta(days=15)
+        response = self.client.post(reverse('workshops:workshop_create'), {
+            'title': 'Applied Differential Privacy',
+            'speaker_name': 'Prof. Cynthia Dwork',
+            'speaker_email': 'dwork@harvard.edu',
+            'session_date': new_date.isoformat(),
+            'start_time': '10:00',
+            'end_time': '12:00',
+            'venue': 'Ada Lovelace Lab',
+            'seat_limit': 40,
+            'description': 'Theoretical formulations and algorithmic guarantees for privacy-preserving data analysis.'
+        })
+        self.assertEqual(response.status_code, 302)
+        created_workshop = Workshop.objects.get(title='Applied Differential Privacy')
+        self.assertEqual(created_workshop.created_by, self.other_user)
+        self.assertEqual(created_workshop.status, Workshop.STATUS_PROPOSED)
+
+    def test_workshop_update_owner_allowed(self):
+        self.client.login(username='owner_user', password='OwnerPassword123!')
+        response = self.client.post(reverse('workshops:workshop_update', kwargs={'pk': self.workshop.pk}), {
+            'title': 'Distributed Consensus & TLA+ In Depth',
+            'speaker_name': 'Dr. Leslie Lamport',
+            'speaker_email': 'lamport@systems.org',
+            'session_date': self.future_date.isoformat(),
+            'start_time': '14:00',
+            'end_time': '16:00',
+            'venue': 'Auditorium C',
+            'seat_limit': 75,
+            'description': 'Updated description with hands-on TLA+ lab sessions.'
+        })
+        self.assertEqual(response.status_code, 302)
+        self.workshop.refresh_from_db()
+        self.assertEqual(self.workshop.title, 'Distributed Consensus & TLA+ In Depth')
+        self.assertEqual(self.workshop.seat_limit, 75)
+        self.assertEqual(self.workshop.venue, 'Auditorium C')
+
+    def test_workshop_update_non_owner_forbidden(self):
+        self.client.login(username='other_user', password='OtherPassword123!')
+        response = self.client.post(reverse('workshops:workshop_update', kwargs={'pk': self.workshop.pk}), {
+            'title': 'Hijacked Title Attempt',
+            'speaker_name': 'Dr. Leslie Lamport',
+            'speaker_email': 'lamport@systems.org',
+            'session_date': self.future_date.isoformat(),
+            'start_time': '14:00',
+            'end_time': '16:00',
+            'venue': 'Seminar Room 303',
+            'seat_limit': 50,
+            'description': 'Unauthorized modification attempt.'
+        })
+        self.assertEqual(response.status_code, 302)
+        self.workshop.refresh_from_db()
+        self.assertNotEqual(self.workshop.title, 'Hijacked Title Attempt')
+
+    def test_workshop_update_staff_allowed(self):
+        self.client.login(username='staff_user', password='StaffPassword123!')
+        response = self.client.post(reverse('workshops:workshop_update', kwargs={'pk': self.workshop.pk}), {
+            'title': 'Distributed Consensus in Practice',
+            'speaker_name': 'Dr. Leslie Lamport',
+            'speaker_email': 'lamport@systems.org',
+            'session_date': self.future_date.isoformat(),
+            'start_time': '14:00',
+            'end_time': '16:00',
+            'venue': 'Seminar Room 303',
+            'seat_limit': 50,
+            'description': 'TLA+ and Paxos in real production systems.',
+            'status': Workshop.STATUS_APPROVED
+        })
+        self.assertEqual(response.status_code, 302)
+
+    def test_workshop_delete_owner_allowed(self):
+        self.client.login(username='owner_user', password='OwnerPassword123!')
+        del_url = reverse('workshops:workshop_delete', kwargs={'pk': self.workshop.pk})
+        # GET delete confirm page
+        get_res = self.client.get(del_url)
+        self.assertEqual(get_res.status_code, 200)
+        self.assertContains(get_res, "Cancel / Delete Workshop")
+
+        # POST delete
+        post_res = self.client.post(del_url)
+        self.assertEqual(post_res.status_code, 302)
+        self.assertFalse(Workshop.objects.filter(pk=self.workshop.pk).exists())
+
+    def test_workshop_delete_non_owner_forbidden(self):
+        self.client.login(username='other_user', password='OtherPassword123!')
+        del_url = reverse('workshops:workshop_delete', kwargs={'pk': self.workshop.pk})
+        post_res = self.client.post(del_url)
+        self.assertEqual(post_res.status_code, 302)
+        self.assertTrue(Workshop.objects.filter(pk=self.workshop.pk).exists())

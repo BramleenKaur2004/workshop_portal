@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ workshop.title }}{% endblock %}
+
+{% block content %}
+<div class="workshop-detail-container">
+    {# Breadcrumb #}
+    <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <ol class="breadcrumb-list">
+            <li><a href="{% url 'workshops:workshop_list' %}">Workshops</a></li>
+            <li aria-current="page">{{ workshop.title }}</li>
+        </ol>
+    </nav>
+
+    <article class="detail-card">
+        <header class="detail-header">
+            <div class="detail-badges-bar">
+                <span class="badge {{ workshop.timing_badge.css_class }}">{{ workshop.timing_badge.label }}</span>
+                <span class="badge {{ workshop.status_badge.css_class }}">{{ workshop.status_badge.label }}</span>
+                <span class="badge {{ workshop.seats_badge.css_class }}">{{ workshop.seats_badge.label }}</span>
+            </div>
+
+            <h1 class="detail-title">{{ workshop.title }}</h1>
+
+            <div class="speaker-profile-hero">
+                <div class="speaker-avatar-wrap">
+                    <span class="speaker-badge-icon" aria-hidden="true">&#127891;</span>
+                </div>
+                <div class="speaker-details">
+                    <h2 class="speaker-full-name">{{ workshop.speaker_name }}</h2>
+                    <p class="speaker-email-contact">
+                        Official Contact: <a href="mailto:{{ workshop.speaker_email }}">{{ workshop.speaker_email }}</a>
+                    </p>
+                </div>
+            </div>
+        </header>
+
+        <section class="detail-grid-info">
+            <div class="info-block">
+                <span class="info-icon" aria-hidden="true">&#128197;</span>
+                <div>
+                    <strong class="info-label">Session Date</strong>
+                    <p class="info-val">{{ workshop.session_date|date:"l, F j, Y" }}</p>
+                </div>
+            </div>
+
+            <div class="info-block">
+                <span class="info-icon" aria-hidden="true">&#9200;</span>
+                <div>
+                    <strong class="info-label">Session Time</strong>
+                    <p class="info-val">{{ workshop.start_time|time:"H:i" }} &ndash; {{ workshop.end_time|time:"H:i" }}</p>
+                </div>
+            </div>
+
+            <div class="info-block">
+                <span class="info-icon" aria-hidden="true">&#128205;</span>
+                <div>
+                    <strong class="info-label">Venue</strong>
+                    <p class="info-val">{{ workshop.venue }}</p>
+                </div>
+            </div>
+
+            <div class="info-block">
+                <span class="info-icon" aria-hidden="true">&#128101;</span>
+                <div>
+                    <strong class="info-label">Seat Capacity</strong>
+                    <p class="info-val">{{ workshop.seat_limit }} Seats Allocated</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="detail-body-section">
+            <h3 class="section-title">Abstract &amp; Learning Objectives</h3>
+            <div class="description-prose">
+                {{ workshop.description|linebreaks }}
+            </div>
+        </section>
+
+        <footer class="detail-footer">
+            <div class="coordinator-card">
+                <div class="coordinator-avatar-thumb">
+                    {% if workshop.created_by.profile and workshop.created_by.profile.profile_image %}
+                        <img src="{{ workshop.created_by.profile.profile_image.url }}" alt="{{ workshop.created_by.username }}" class="nav-avatar">
+                    {% else %}
+                        <img src="{% static 'img/default-avatar.png' %}" alt="Default avatar" class="nav-avatar">
+                    {% endif %}
+                </div>
+                <div class="coordinator-info">
+                    <span class="coordinator-label">Organized / Proposed by</span>
+                    <strong>{{ workshop.created_by.username }}</strong>
+                    <span class="coordinator-role">({{ workshop.created_by.profile.department_role|default:"Postgraduate Coordinator" }})</span>
+                </div>
+            </div>
+
+            <div class="detail-actions">
+                <a href="{% url 'workshops:workshop_list' %}" class="btn outline-btn">&larr; Back to Listings</a>
+                {% if user.is_authenticated and user == workshop.created_by or user.is_staff %}
+                    <a href="{% url 'workshops:workshop_update' workshop.pk %}" class="btn edit-btn">&#9998; Edit Workshop</a>
+                    <a href="{% url 'workshops:workshop_delete' workshop.pk %}" class="btn delete-btn">&#128465; Delete</a>
+                {% endif %}
+            </div>
+        </footer>
+    </article>
+</div>
+{% endblock %}

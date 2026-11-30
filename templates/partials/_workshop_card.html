@@ -1,0 +1,53 @@
+{% load static %}
+<div class="workshop-card" data-workshop-id="{{ workshop.pk }}">
+    <div class="card-badges">
+        <span class="badge {{ workshop.timing_badge.css_class }}">{{ workshop.timing_badge.label }}</span>
+        <span class="badge {{ workshop.status_badge.css_class }}">{{ workshop.status_badge.label }}</span>
+        <span class="badge {{ workshop.seats_badge.css_class }}">{{ workshop.seats_badge.label }}</span>
+    </div>
+
+    <div class="card-body">
+        <h3 class="card-title">
+            <a href="{% url 'workshops:workshop_detail' workshop.pk %}">{{ workshop.title }}</a>
+        </h3>
+
+        <div class="speaker-info">
+            <span class="speaker-icon" aria-hidden="true">&#127891;</span>
+            <span class="speaker-name"><strong>{{ workshop.speaker_name }}</strong></span>
+            <span class="speaker-email">&lt;<a href="mailto:{{ workshop.speaker_email }}">{{ workshop.speaker_email }}</a>&gt;</span>
+        </div>
+
+        <div class="card-meta">
+            <div class="meta-item">
+                <span class="meta-icon" aria-hidden="true">&#128197;</span>
+                <span>{{ workshop.session_date|date:"l, F j, Y" }}</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-icon" aria-hidden="true">&#9200;</span>
+                <span>{{ workshop.start_time|time:"H:i" }} &ndash; {{ workshop.end_time|time:"H:i" }}</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-icon" aria-hidden="true">&#128205;</span>
+                <span>{{ workshop.venue }}</span>
+            </div>
+        </div>
+
+        <p class="card-description">
+            {{ workshop.description|truncatewords:28 }}
+        </p>
+
+        <div class="card-footer-info">
+            <span class="coordinator-note">
+                Coordinator: <strong>{{ workshop.created_by.username }}</strong>
+            </span>
+        </div>
+    </div>
+
+    <div class="card-actions">
+        <a href="{% url 'workshops:workshop_detail' workshop.pk %}" class="btn outline-btn btn-sm">View Details</a>
+        {% if user.is_authenticated and user == workshop.created_by or user.is_staff %}
+            <a href="{% url 'workshops:workshop_update' workshop.pk %}" class="btn edit-btn btn-sm" title="Edit Workshop">&#9998; Edit</a>
+            <a href="{% url 'workshops:workshop_delete' workshop.pk %}" class="btn delete-btn btn-sm" title="Delete Workshop">&#128465; Delete</a>
+        {% endif %}
+    </div>
+</div>

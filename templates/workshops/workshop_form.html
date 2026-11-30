@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="form-page-container">
+    <div class="form-card">
+        <div class="form-header">
+            <h1 class="form-title">{{ page_title }}</h1>
+            <p class="form-subtitle">Complete all mandatory fields below. Proposals are verified against speaker schedule and venue capacity.</p>
+        </div>
+
+        {% include 'partials/_form_errors.html' %}
+
+        <form method="post" novalidate class="validated-form">
+            {% csrf_token %}
+
+            <fieldset class="form-fieldset">
+                <legend class="fieldset-legend">1. Workshop &amp; Topic Overview</legend>
+
+                <div class="form-group">
+                    <label for="id_title" class="form-label">Workshop Title <span class="required-asterisk" aria-hidden="true">*</span></label>
+                    {{ form.title }}
+                    <small class="form-help-text">{{ form.title.help_text }}</small>
+                    <div class="client-error-hint" id="error_title" aria-live="polite"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_description" class="form-label">Abstract &amp; Prerequisites <span class="required-asterisk" aria-hidden="true">*</span></label>
+                    {{ form.description }}
+                    <small class="form-help-text">{{ form.description.help_text }}</small>
+                    <div class="client-error-hint" id="error_description" aria-live="polite"></div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-fieldset">
+                <legend class="fieldset-legend">2. Speaker &amp; Academic Affiliation</legend>
+
+                <div class="form-row">
+                    <div class="form-group col-half">
+                        <label for="id_speaker_name" class="form-label">Speaker Name &amp; Title <span class="required-asterisk" aria-hidden="true">*</span></label>
+                        {{ form.speaker_name }}
+                        <small class="form-help-text">{{ form.speaker_name.help_text }}</small>
+                        <div class="client-error-hint" id="error_speaker_name" aria-live="polite"></div>
+                    </div>
+
+                    <div class="form-group col-half">
+                        <label for="id_speaker_email" class="form-label">Speaker Official Email <span class="required-asterisk" aria-hidden="true">*</span></label>
+                        {{ form.speaker_email }}
+                        <small class="form-help-text">{{ form.speaker_email.help_text }}</small>
+                        <div class="client-error-hint" id="error_speaker_email" aria-live="polite"></div>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-fieldset">
+                <legend class="fieldset-legend">3. Date, Time &amp; Venue Details</legend>
+
+                <div class="form-row form-row-three">
+                    <div class="form-group">
+                        <label for="id_session_date" class="form-label">Session Date <span class="required-asterisk" aria-hidden="true">*</span></label>
+                        {{ form.session_date }}
+                        <small class="form-help-text">Must be a current or upcoming date.</small>
+                        <div class="client-error-hint" id="error_session_date" aria-live="polite"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_start_time" class="form-label">Start Time <span class="required-asterisk" aria-hidden="true">*</span></label>
+                        {{ form.start_time }}
+                        <div class="client-error-hint" id="error_start_time" aria-live="polite"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_end_time" class="form-label">End Time <span class="required-asterisk" aria-hidden="true">*</span></label>
+                        {{ form.end_time }}
+                        <small class="form-help-text">Duration must be 30m to 8h.</small>
+                        <div class="client-error-hint" id="error_end_time" aria-live="polite"></div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group col-half">
+                        <label for="id_venue" class="form-label">Venue / Room Location <span class="required-asterisk" aria-hidden="true">*</span></label>
+                        {{ form.venue }}
+                        <small class="form-help-text">{{ form.venue.help_text }}</small>
+                        <div class="client-error-hint" id="error_venue" aria-live="polite"></div>
+                    </div>
+
+                    <div class="form-group col-half">
+                        <label for="id_seat_limit" class="form-label">Seat Limit Capacity <span class="required-asterisk" aria-hidden="true">*</span></label>
+                        {{ form.seat_limit }}
+                        <small class="form-help-text">{{ form.seat_limit.help_text }}</small>
+                        <div class="client-error-hint" id="error_seat_limit" aria-live="polite"></div>
+                    </div>
+                </div>
+
+                {% if form.status %}
+                    <div class="form-group">
+                        <label for="id_status" class="form-label">Review Status (Department Staff Only)</label>
+                        {{ form.status }}
+                        <small class="form-help-text">{{ form.status.help_text }}</small>
+                    </div>
+                {% endif %}
+            </fieldset>
+
+            <div class="form-actions-bar">
+                <button type="submit" class="btn primary-btn">{{ action_btn_text }}</button>
+                {% if is_edit %}
+                    <a href="{% url 'workshops:workshop_detail' form.instance.pk %}" class="btn outline-btn">Cancel</a>
+                {% else %}
+                    <a href="{% url 'workshops:workshop_list' %}" class="btn outline-btn">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

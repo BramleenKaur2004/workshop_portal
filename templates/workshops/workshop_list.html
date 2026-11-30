@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Departmental Workshops &amp; Colloquia{% endblock %}
+
+{% block content %}
+<div class="portal-home-container">
+    {# Hero and Dashboard Metrics #}
+    <section class="dashboard-hero" aria-label="Department Dashboard">
+        <div class="hero-content">
+            <h1 class="hero-title">Departmental Workshop &amp; Speaker Portal</h1>
+            <p class="hero-lead">Explore research seminars, technical workshops, and visiting speaker colloquia organized by the Postgraduate Department of Computer Science.</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-icon" aria-hidden="true">&#128218;</span>
+                <div class="stat-content">
+                    <span class="stat-number">{{ total_workshops_count }}</span>
+                    <span class="stat-label">Total Workshops</span>
+                </div>
+            </div>
+
+            <div class="stat-card stat-card-highlight">
+                <span class="stat-icon" aria-hidden="true">&#9200;</span>
+                <div class="stat-content">
+                    <span class="stat-number">{{ upcoming_workshops_count }}</span>
+                    <span class="stat-label">Upcoming Sessions</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-icon" aria-hidden="true">&#128101;</span>
+                <div class="stat-content">
+                    <span class="stat-number">{{ total_seats_capacity }}</span>
+                    <span class="stat-label">Total Seats Capacity</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# Search and Filters Bar #}
+    <section class="filters-section" aria-label="Search and filter workshops">
+        <form method="get" action="{% url 'workshops:workshop_list' %}" class="filters-form">
+            <div class="filter-group search-input-group">
+                <label for="id_search_q" class="filter-label">Search</label>
+                <input
+                    type="text"
+                    id="id_search_q"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Search title, speaker, or venue..."
+                    class="form-control"
+                    aria-label="Search workshops"
+                >
+            </div>
+
+            <div class="filter-group">
+                <label for="id_status_filter" class="filter-label">Status</label>
+                <select id="id_status_filter" name="status" class="form-control">
+                    <option value="">All Review Statuses</option>
+                    <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                    <option value="proposed" {% if status_filter == 'proposed' %}selected{% endif %}>Proposed (Pending)</option>
+                    <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="id_time_filter" class="filter-label">Schedule</label>
+                <select id="id_time_filter" name="time_filter" class="form-control">
+                    <option value="">All Dates</option>
+                    <option value="upcoming" {% if time_filter == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                    <option value="today" {% if time_filter == 'today' %}selected{% endif %}>Today</option>
+                    <option value="past" {% if time_filter == 'past' %}selected{% endif %}>Past</option>
+                </select>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn primary-btn filter-submit-btn">Filter</button>
+                {% if search_query or status_filter or time_filter %}
+                    <a href="{% url 'workshops:workshop_list' %}" class="btn outline-btn reset-btn">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </section>
+
+    {# Workshop List Grid #}
+    <section class="workshops-list-section" aria-label="Workshop listings">
+        {% if workshops %}
+            <div class="workshops-grid">
+                {% for workshop in workshops %}
+                    {% include 'partials/_workshop_card.html' with workshop=workshop %}
+                {% endfor %}
+            </div>
+
+            {% include 'partials/_pagination.html' %}
+        {% else %}
+            <div class="empty-state-box">
+                <span class="empty-icon" aria-hidden="true">&#128269;</span>
+                <h3>No workshops found matching your criteria.</h3>
+                <p>Try refining your search terms or clearing current filters.</p>
+                <div class="empty-actions">
+                    <a href="{% url 'workshops:workshop_list' %}" class="btn outline-btn">Clear All Filters</a>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'workshops:workshop_create' %}" class="btn primary-btn">+ Propose a Workshop</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
