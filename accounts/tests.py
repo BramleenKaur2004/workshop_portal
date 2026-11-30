@@ -124,3 +124,29 @@ class AuthAndProfileTests(TestCase):
 
         # Check that old file was cleaned up from storage
         self.assertFalse(os.path.exists(first_path))
+
+
+    def test_signup_validation_password_mismatch(self):
+        response = self.client.post(reverse('accounts:signup'), {
+            'username': 'mismatchuser',
+            'email': 'mismatch@cs.department.edu',
+            'password1': 'PassOne123!',
+            'password2': 'PassTwo456!',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "The two password fields")
+
+    def test_signup_validation_invalid_email(self):
+        response = self.client.post(reverse('accounts:signup'), {
+            'username': 'bademailuser',
+            'email': 'not-an-email',
+            'password1': 'PassValid123!',
+            'password2': 'PassValid123!',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Enter a valid email address.")
+
+    def test_custom_404_page(self):
+        response = self.client.get('/nonexistent-departmental-route/')
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "Page Not Found", status_code=404)

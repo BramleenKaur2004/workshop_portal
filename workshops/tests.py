@@ -447,3 +447,23 @@ class WorkshopPaginationAndSearchTests(TestCase):
         self.assertContains(response, "q=Advanced")
         self.assertContains(response, "status=approved")
         self.assertContains(response, "time_filter=upcoming")
+
+
+    def test_workshop_form_clean_handles_errors(self):
+        from workshops.forms import WorkshopForm
+        form_data = {
+            'title': 'Test Form Workshop',
+            'speaker_name': 'Test Speaker',
+            'speaker_email': 'test@speaker.edu',
+            'session_date': (timezone.localdate() - timedelta(days=1)).isoformat(), # past date
+            'start_time': '11:00',
+            'end_time': '10:00', # end before start
+            'venue': 'Room 101',
+            'seat_limit': 0, # invalid seat
+            'description': 'Short description.'
+        }
+        form = WorkshopForm(data=form_data, user=self.user)
+        self.assertFalse(form.is_valid())
+        self.assertIn('session_date', form.errors)
+        self.assertIn('end_time', form.errors)
+        self.assertIn('seat_limit', form.errors)
