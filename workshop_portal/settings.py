@@ -81,10 +81,10 @@ WSGI_APPLICATION = 'workshop_portal.wsgi.application'
 # Database configuration
 # Uses SQLite locally by default, or DATABASE_URL if provided (PostgreSQL in production)
 DATABASE_URL = config('DATABASE_URL', default=None)
-if DATABASE_URL:
+if DATABASE_URL and str(DATABASE_URL).strip():
     DATABASES = {
         'default': dj_database_url.config(
-            default=DATABASE_URL,
+            default=str(DATABASE_URL).strip(),
             conn_max_age=600,
             conn_health_checks=True,
         )
