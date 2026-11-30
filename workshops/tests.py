@@ -349,3 +349,101 @@ class WorkshopCRUDViewTests(TestCase):
         post_res = self.client.post(del_url)
         self.assertEqual(post_res.status_code, 302)
         self.assertTrue(Workshop.objects.filter(pk=self.workshop.pk).exists())
+
+
+
+class WorkshopPaginationAndSearchTests(TestCase):
+    """
+    Test suite verifying:
+    - 5 items per page pagination
+    - Controls: Prev, Next, current page highlight, Page X of Y
+    - Graceful handling of out-of-range and non-numeric page requests (no 404, no 500)
+    - Search across title, speaker, venue
+    - Status and date filtering
+    - Preservation of query parameters across page links
+    """
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='pagination_user',
+            email='pag@cs.department.edu',
+            password='Password123!'
+        )
+        today = timezone.localdate()
+        # Create 12 distinct workshops for pagination
+        self.workshops = []
+        for i in range(1, 13):
+            w = Workshop.objects.create(
+                title=f"Advanced Computing Topic {i:02d}",
+                speaker_name=f"Speaker {chr(65 + (i % 5))}",
+                speaker_email=f"speaker{i}@university.edu",
+                session_date=today + timedelta(days=i),
+                start_time=time(10, 0),
+                end_time=time(12, 0),
+                venue=f"Lab Room {100 + (i % 3)}",
+                seat_limit=20 + i,
+                description=f"Detailed syllabus for advanced computing topic module {i}.",
+                created_by=self.user,
+                status=Workshop.STATUS_APPROVED if i % 2 == 0 else Workshop.STATUS_PROPOSED
+            )
+            self.workshops.append(w)
+
+    def test_pagination_page_1(self):
+        response = self.client.get(reverse('workshops:workshop_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['workshops']), 5)
+        self.assertEqual(response.context['page_obj'].number, 1)
+        self.assertTrue(response.context['page_obj'].has_next())
+        self.assertContains(response, "Page <span class=\"current-page-num\">1</span> of <span class=\"total-pages-num\">3</span>")
+
+    def test_pagination_last_page(self):
+        response = self.client.get(reverse('workshops:workshop_list') + '?page=3')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['workshops']), 2)  # 12 items: 5 + 5 + 2
+        self.assertEqual(response.context['page_obj'].number, 3)
+        self.assertFalse(response.context['page_obj'].has_next())
+        self.assertTrue(response.context['page_obj'].has_previous())
+
+    def test_pagination_out_of_range_handled_gracefully(self):
+        # Requesting a page far beyond total pages must deliver the last page, never 404 or 500
+        response = self.client.get(reverse('workshops:workshop_list') + '?page=999')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['page_obj'].number, 3)
+
+    def test_pagination_invalid_string_handled_gracefully(self):
+        # Non-numeric page parameter must fallback to page 1, never 404 or 500
+        response = self.client.get(reverse('workshops:workshop_list') + '?page=invalid_page_num')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['page_obj'].number, 1)
+
+    def test_search_by_title(self):
+        response = self.client.get(reverse('workshops:workshop_list') + '?q=Topic 03')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['workshops']), 1)
+        self.assertEqual(response.context['workshops'][0].title, "Advanced Computing Topic 03")
+
+    def test_search_by_speaker(self):
+        response = self.client.get(reverse('workshops:workshop_list') + '?q=Speaker B')
+        self.assertEqual(response.status_code, 200)
+        for w in response.context['workshops']:
+            self.assertIn("Speaker B", w.speaker_name)
+
+    def test_search_by_venue(self):
+        response = self.client.get(reverse('workshops:workshop_list') + '?q=Lab Room 101')
+        self.assertEqual(response.status_code, 200)
+        for w in response.context['workshops']:
+            self.assertEqual(w.venue, "Lab Room 101")
+
+    def test_filter_by_status(self):
+        response = self.client.get(reverse('workshops:workshop_list') + '?status=approved')
+        self.assertEqual(response.status_code, 200)
+        for w in response.context['workshops']:
+            self.assertEqual(w.status, Workshop.STATUS_APPROVED)
+
+    def test_pagination_preserves_search_and_filter_parameters(self):
+        url = reverse('workshops:workshop_list') + '?q=Advanced&status=approved&time_filter=upcoming&page=1'
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        # Verify pagination links contain preserved parameters
+        self.assertContains(response, "q=Advanced")
+        self.assertContains(response, "status=approved")
+        self.assertContains(response, "time_filter=upcoming")

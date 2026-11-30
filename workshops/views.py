@@ -19,6 +19,22 @@ class WorkshopListView(ListView):
     context_object_name = 'workshops'
     paginate_by = 5
 
+    def paginate_queryset(self, queryset, page_size):
+        """
+        Gracefully handles invalid or out-of-range page numbers using get_page(),
+        ensuring an invalid page query never raises Http404 or 500 error.
+        """
+        paginator = self.get_paginator(
+            queryset,
+            page_size,
+            orphans=self.get_paginate_orphans(),
+            allow_empty_first_page=self.get_allow_empty(),
+        )
+        page_kwarg = self.page_kwarg
+        page_number = self.request.GET.get(page_kwarg) or 1
+        page = paginator.get_page(page_number)
+        return (paginator, page, page.object_list, page.has_other_pages())
+
     def get_queryset(self):
         queryset = Workshop.objects.select_related('created_by', 'created_by__profile')
         
